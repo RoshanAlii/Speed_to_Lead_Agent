@@ -33,6 +33,12 @@ const INVENTORY = [
 ];
 
 const AGENT_NAME = 'Layla';
+const BROKERS = [
+  {id:'BR-01', name:'Layla', areas:['Dubai Marina','JBR','Emaar Beachfront'], languages:['English','Arabic'], tier:'standard'},
+  {id:'BR-02', name:'Omar', areas:['Dubai Hills Estate','Arabian Ranches','JVC'], languages:['English','Arabic'], tier:'standard'},
+  {id:'BR-03', name:'Maya', areas:['Business Bay','Downtown Dubai','JLT'], languages:['English','Hindi'], tier:'standard'},
+  {id:'BR-04', name:'Nadia', areas:['Palm Jumeirah','Jumeirah'], languages:['English','Arabic','Russian'], tier:'senior'},
+];
 
 /* ============================================================================
    REASONING ENGINE  (deterministic; swap-in point for a live LLM)
@@ -166,9 +172,9 @@ function matchInventory(s){
 
   let pool = INVENTORY.slice();
   if(s.area) pool = pool.filter(i=>i.area===s.area);
-  if(s.type && s.type!=='apartment') pool = pool.filter(i=>i.type===s.type);
-  if(s.beds!==null && s.beds>0) pool = pool.filter(i=>Math.abs(i.beds-s.beds)<=1);
-  if(s.budget) pool = pool.filter(i=>i.price <= s.budget*1.12);
+  if(s.type) pool = pool.filter(i=>i.type===s.type);
+  if(s.beds!==null) pool = pool.filter(i=>i.beds===s.beds);
+  if(s.budget) pool = pool.filter(i=>i.price <= s.budget);
   if(s.intent==='invest') pool = pool.filter(i=>i.status==='off-plan' || i.price < 2000000);
 
   pool.sort((a,b)=>{
@@ -176,9 +182,16 @@ function matchInventory(s){
     const db = s.budget ? Math.abs(b.price-s.budget) : b.price;
     return da-db;
   });
-  // if filters were too tight but we DO have an area, widen to area-only
-  if(pool.length===0 && s.area) pool = INVENTORY.filter(i=>i.area===s.area).slice(0,2);
-  return pool.slice(0,3);
+  return pool.slice(0,3).map(i=>({
+    ...i,
+    fit:'exact',
+    matchReasons:[
+      s.area ? `Exact community: ${s.area}` : null,
+      s.type ? `Exact property type: ${s.type}` : null,
+      s.beds!==null ? `Exact size: ${s.beds===0?'studio':s.beds+' bed'}` : null,
+      s.budget ? `Within budget (${shortAED(i.price)} ≤ ${shortAED(s.budget)})` : null,
+    ].filter(Boolean)
+  }));
 }
 
 /* 4 — Draft the WhatsApp first response */
@@ -204,6 +217,8 @@ function draftReply(s, matches){
     mid = `I've got a few that fit:\n${lines}`;
   } else if(s.intent === 'rent'){
     mid = `I'll pull our current rental options${s.area?` in ${s.area}`:''} and send them across shortly.`;
+  } else if(s.area && s.budget && (s.type || s.beds!==null)){
+    mid = `I don't want to send you an unsuitable option. I couldn't verify an exact live match within those requirements, so I've routed this to our ${s.area} specialist to check fresh and off-market availability.`;
   } else if(s.missing.includes('budget') || s.missing.includes('area')){
     mid = `To line up the right options, could you share your budget${s.area?'':' and preferred area'}? I'll send a shortlist straight away.`;
   } else {
@@ -222,15 +237,43 @@ function assessGovernance(s, scored, matches, autoSend){
   const reasons=[]; let hold=false;
   if(s.redFlags.length){ hold=true; s.redFlags.forEach(r=>reasons.push(r)); }
   if(scored.band==='cold' && s.missing.length>=3){ hold=true; reasons.push('Too little to qualify — human nudge needed'); }
-  if(matches.some(m=>m.price>=10000000)){ hold=true; reasons.push('VIP-value enquiry (≥ AED 10M) — route to senior broker'); }
+  if(s.budget>=10000000 || matches.some(m=>m.price>=10000000)){ hold=true; reasons.push('VIP-value enquiry (≥ AED 10M) — route to senior broker'); }
+  if(s.intent==='rent'){ hold=true; reasons.push('Rental inventory is not connected — route to a leasing specialist'); }
+  if(s.area && s.budget && (s.type || s.beds!==null) && matches.length===0){
+    hold=true; reasons.push('No exact compliant inventory match — specialist verification required');
+  }
   if(!autoSend){ hold=true; reasons.push('Auto-send is off — awaiting human approval'); }
 
   // confidence: extraction completeness × match quality
   const filled = ['area','budget','intent'].filter(k=>s[k]).length;
-  let confidence = Math.round((filled/3)*60 + (matches.length?30:0) + (s.redFlags.length?0:10));
+  let confidence = Math.round((filled/3)*55 + (matches.length?35:0) + (s.redFlags.length?0:10));
   confidence = Math.max(20, Math.min(98, confidence));
+  if(confidence < 75 && !hold){ hold=true; reasons.push(`Confidence ${confidence}% is below the 75% auto-send threshold`); }
 
   return {decision: hold?'hold':'auto', reasons, confidence};
+}
+
+/* 6 — Route to the best available broker. Production availability comes from
+   the CRM/calendar; this deterministic roster keeps the demo explainable. */
+function routeLead(lead, s, gov){
+  const language = /[\u0600-\u06FF]/.test(lead.text) ? 'Arabic' : 'English';
+  const vip = (s.budget||0) >= 10000000;
+  let candidates = BROKERS.filter(b=>
+    (!s.area || b.areas.includes(s.area)) &&
+    b.languages.includes(language) &&
+    (!vip || b.tier==='senior')
+  );
+  if(!candidates.length) candidates = BROKERS.filter(b=>b.languages.includes(language) && (!vip || b.tier==='senior'));
+  const broker = candidates[0] || BROKERS[0];
+  return {
+    broker,
+    language,
+    priority: vip ? 'VIP' : gov.decision==='hold' ? 'Review' : 'Standard',
+    slaMinutes: vip ? 2 : gov.decision==='hold' ? 5 : 15,
+    reason: s.area && broker.areas.includes(s.area)
+      ? `${s.area} specialist · ${language}`
+      : `${language} coverage · next available`
+  };
 }
 
 /* 6 — Data governance: what PII did we just handle, and under what basis?
@@ -246,7 +289,7 @@ function assessDataGovernance(lead, s){
 
   // lawful basis: replying to a lead-initiated enquiry is defensible as legitimate
   // interest / implied consent. Any OUTBOUND marketing would need explicit opt-in.
-  const basis = 'Replying to a lead-initiated enquiry (legitimate interest). Outbound marketing would require explicit opt-in.';
+  const basis = 'Purpose: respond to a customer-initiated property enquiry. Confirm the organisation’s applicable UAE PDPL lawful basis before production.';
 
   return {
     pii,
@@ -255,7 +298,9 @@ function assessDataGovernance(lead, s){
     retention: 'Active lead: 24 months, then anonymised for analytics.',
     residency: 'Demo: processed in-browser, no egress. Production: data stays in your chosen region via the serverless proxy.',
     masking: pii.length ? 'Contact details (phone/email) redacted in the decision log; name and handle shown.'
-                        : 'No direct contact PII in the message body.'
+                        : 'No direct contact PII in the message body.',
+    rights: 'Production workflow must support access, correction, deletion, opt-out, and human review of automated decisions.',
+    status: 'PDPL-aware demo controls — legal and security review required before production.'
   };
 }
 
@@ -290,7 +335,8 @@ async function reason(lead, autoSend){
   const reply   = draftReply(signals, matches);
   const gov     = assessGovernance(signals, scored, matches, autoSend);
   const data    = assessDataGovernance(lead, signals);
-  return {signals, scored, matches, reply, gov, data};
+  const routing = routeLead(lead, signals, gov);
+  return {signals, scored, matches, reply, gov, data, routing};
 }
 
 /* Going live: point AI_CONFIG.endpoint at a serverless proxy (keys stay server-
@@ -309,9 +355,9 @@ async function reasonWithLLM(lead, autoSend){
   return await r.json();
 }
 
-const API = { AI_CONFIG, INVENTORY, AGENT_NAME, fmtAED, shortAED,
+const API = { AI_CONFIG, INVENTORY, BROKERS, AGENT_NAME, fmtAED, shortAED,
   extractSignals, scoreLead, matchInventory, draftReply,
-  assessGovernance, assessDataGovernance, summarizeCall, reason, reasonWithLLM };
+  assessGovernance, routeLead, assessDataGovernance, summarizeCall, reason, reasonWithLLM };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else Object.assign(root, API);

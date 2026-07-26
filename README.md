@@ -2,11 +2,13 @@
 
 An agentic system that answers a property lead in **seconds** — it qualifies, scores, matches inventory, drafts a personalised WhatsApp reply, and then either **sends it automatically or escalates to a human**. Every decision is logged and auditable.
 
+The executive console uses a Kirpa-inspired **black, white, and signature orange** visual system: high-contrast operational surfaces, restrained typography, and orange reserved for priority actions, live metrics, and decision emphasis.
+
 Built as a working demo for the **AI Officer** role at Kirpa Properties. One agent core, many front doors (WhatsApp / Instagram DM / web form / Property Finder) — the same core generalises across the group's other businesses.
 
-**Live demo:** _paste your GitHub Pages URL here_
+**Live demo:** https://roshanalii.github.io/Speed_to_Lead_Agent/
 **Run it:** open `index.html` in any browser — fully self-contained (engine inlined), no server, no dependencies, no keys. Fonts fall back to system faces if offline.
-**Test it:** `node test.js` — 47 assertions, zero dependencies, exits non-zero on failure (CI-ready).
+**Test it:** `node test.js` — 62 assertions, zero dependencies, exits non-zero on failure (CI-ready).
 
 ---
 
@@ -21,11 +23,13 @@ Read enquiry → Extract signals → Qualify & score → Match inventory
 
 - **Parse & extract** — pulls area, budget (AED, handles `2.5M` / `600k` / `4-5M`), intent, beds, financing, and timeline from free text.
 - **Qualify & score** — weighted 0–100, banded hot / warm / cold, with the reasoning shown.
-- **Match inventory** — filters a Dubai listing set by area, type, budget, and intent; ranks by fit.
+- **Match inventory safely** — treats area, property type, bedroom count, and stated budget as hard constraints. It never widens silently to an unsuitable or over-budget property.
 - **Draft** — a personalised WhatsApp first response with correct AED formatting and a concrete next step.
 - **Govern** — auto-sends clean, confident leads; **holds for human approval** on price/discount asks, yield/ROI guarantees, legal matters, VIP-value (≥ AED 10M) enquiries, and anything too thin to qualify.
 - **Call summariser** — paste a call transcript, get property discussed, objections, sentiment, and next actions.
 - **Decision log** — a timestamped governance ledger of every action, decision, and confidence score.
+- **Broker routing** — routes by community, language, lead value, and risk, with a visible SLA and responsible owner written to the CRM.
+- **CEO outcome dashboard** — shows SLA attainment, safe automation rate, booked viewings, influenced pipeline, time returned, and risk escalations. Demo estimates are labelled honestly until live CRM outcome data is connected.
 
 - **Data governance (per lead)** — the console shows the lawful basis, PII captured, data minimisation, retention, and residency for every lead it handles. This is a live layer computed in code, not a policy PDF — mapped to UAE PDPL / GDPR principles.
 - **Try your own lead** — beyond the eight canned scenarios, type any enquiry in your own words (pick a channel, add a name) and watch the agent process it live. This is the fastest way to satisfy yourself it isn't scripted.
@@ -39,7 +43,15 @@ The hero metric on screen is **time to first response** — the number this whol
 | `index.html` | The full agent console — UI, orchestration, decision log, with the engine + CRM adapter inlined. Fully self-contained: open it or deploy it as one file. |
 | `agent.js` | The reasoning engine — a pure, DOM-free module (extract → score → match → draft → govern). The same code is inlined into `index.html` for zero-setup deploy, and imported here so `test.js` can exercise it. |
 | `crm.js` | The CRM adapter — LeadRat by default, with Property Finder CRM, PropSpace, HubSpot, and Zoho as drop-in providers. Mock mode for the demo; live mode POSTs through a serverless proxy. |
-| `test.js` | 47 assertions over the engine: qualification bands, every escalation trigger, matching integrity, governance, and regression tests. Run with `node test.js`. |
+| `test.js` | 62 assertions over the engine: qualification bands, hard-constraint matching, every escalation trigger, routing, CRM mapping, governance, and deployed-demo integrity. |
+| `inline.js` | Regenerates the self-contained browser engine from `agent.js` and `crm.js`, preventing the deployed copy from drifting away from the tested source. |
+
+After changing `agent.js` or `crm.js`, run:
+
+```bash
+node inline.js
+node test.js
+```
 
 ---
 
@@ -97,7 +109,17 @@ The qualified lead is written to a CRM through one normalised adapter (`crm.js`)
 - **Mock by default.** The demo runs `mode: 'mock'` — it returns a record id instantly, no network, no keys, so the link never breaks. Flip to `mode: 'live'` and point `CRM_CONFIG.endpoint` at a serverless proxy that holds the CRM key **server-side**.
 - **Field names are best-effort** and flagged in the code to confirm against each provider's API docs before going live.
 
-So the honest ask for the interview is simply: *"What CRM are you on? I'll point the adapter at it — the mapping is the only thing that changes."* That reads as integration-first thinking, which is exactly what the role wants.
+So the honest ask for the interview is simply: *"What CRM are you on? I'll point the adapter at it — the mapping is the only thing that changes."*
+
+## Production-readiness boundary
+
+This repository is an executive demo, not a claim of production deployment. The interface labels simulated channel sends, mock CRM writes, estimated pipeline, and PDPL-aware controls. A live rollout still requires:
+
+- verified WhatsApp Business / Meta or Twilio provisioning, inbound webhooks, delivery receipts, retries, and approved follow-up templates;
+- the confirmed Kirpa CRM schema, authentication, idempotent writes, and error recovery;
+- live inventory availability and exact listing permissions;
+- calendar availability and a real viewing-booking workflow;
+- role-based access, durable audit storage, retention/deletion automation, monitoring, and legal/security review.
 
 ---
 

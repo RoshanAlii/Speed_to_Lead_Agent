@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#070707" />
 <title>Kirpa · Speed-to-Lead Agent</title>
 <meta name="description" content="An agentic system that qualifies, matches, and responds to property leads in seconds — with a human-approval gate and a full decision log." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -179,6 +180,7 @@
   .dec.auto{color:var(--teal);}
   .dec.hold{color:var(--clay);}
   .dec.approved{color:var(--coral);}
+  .dec.booked{color:var(--teal);}
   .conf{font-family:var(--mono);color:var(--muted);}
 
   .foot{max-width:1500px;margin:0 auto;padding:0 26px 50px;color:var(--muted);font-size:12px;line-height:1.6;}
@@ -213,10 +215,140 @@
   .crm-sync.err{background:rgba(210,73,47,.07);border-color:rgba(210,73,47,.35);}
   .crm-sync.err .dot{background:var(--clay);}
   .crm-sync .muted{color:var(--muted);}
+  .route-card{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 12px;margin-bottom:10px;border:1px solid rgba(240,101,58,.28);border-radius:11px;background:var(--coral-soft);}
+  .route-card .route-name{font-weight:600;font-size:13px;}
+  .route-card .route-why{font-size:11px;color:var(--muted);margin-top:2px;}
+  .route-card .route-sla{font-family:var(--mono);font-size:11px;color:var(--coral-deep);white-space:nowrap;}
+  .lead-status{margin-left:auto;margin-right:10px;font-family:var(--mono);font-size:9px;text-transform:uppercase;color:var(--muted-2);}
+
+  /* ---------- CEO outcome dashboard ---------- */
+  .outcomes{max-width:1500px;margin:0 auto;padding:0 26px 18px;}
+  .outcome-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;}
+  .outcome{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);}
+  .outcome .ov{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--text);}
+  .outcome .ov.accent{color:var(--coral);}
+  .outcome .ok{font-size:9px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin-top:4px;}
+  .outcome .hint{font-size:10.5px;color:var(--muted-2);margin-top:5px;}
+  .demo-note{font-size:10.5px;color:var(--muted);padding:9px 12px;margin-top:10px;border-radius:9px;background:var(--surface-2);}
+
+  /* ---------- Kirpa black / orange identity ---------- */
+  :root{
+    --bg:#070707;
+    --surface:#111111;
+    --surface-2:#191919;
+    --line:#272727;
+    --line-2:#363636;
+    --coral:#FF652F;
+    --coral-deep:#FF7A48;
+    --coral-soft:rgba(255,101,47,.11);
+    --text:#F8F7F4;
+    --muted:#A5A39E;
+    --muted-2:#6F6D68;
+    --gold:#F3A629;
+    --gold-soft:#D58C1D;
+    --teal:#32C98A;
+    --clay:#FF5A3D;
+    --radius:13px;
+  }
+  body{
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(850px 420px at 92% -8%, rgba(255,101,47,.12), transparent 64%),
+      linear-gradient(rgba(255,255,255,.014) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.014) 1px, transparent 1px);
+    background-size:auto,44px 44px,44px 44px;
+  }
+  body::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:var(--coral);z-index:40;}
+  .topbar{
+    background:rgba(7,7,7,.93);
+    border-bottom-color:#242424;
+    box-shadow:0 12px 35px rgba(0,0,0,.28);
+  }
+  .star{color:var(--coral);filter:drop-shadow(0 0 12px rgba(255,101,47,.25));}
+  .wordmark{color:#fff;font-weight:600;letter-spacing:-.8px;}
+  .brand .sub{color:#8F8D88;border-left-color:#343434;}
+  .stat .val{color:#fff;}
+  .stat .val.live{color:var(--coral);}
+  .stat .lbl{color:#777570;}
+  .gov-toggle{background:#121212;border-color:#343434;}
+  .track{background:#343434;}
+  .switch input:checked + .track{background:var(--coral);}
+  .thumb{background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.5);}
+
+  .card{
+    background:linear-gradient(180deg,#131313 0%,#0F0F0F 100%);
+    border-color:#282828;
+    box-shadow:0 14px 35px rgba(0,0,0,.22);
+  }
+  .card-head{border-bottom-color:#282828;position:relative;}
+  .card-head::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;background:var(--coral);border-radius:0 4px 4px 0;}
+  .card-head h2{color:#D7D5D0;letter-spacing:.17em;}
+  .eyebrow{color:#706E69;}
+
+  .btn{border-radius:8px;text-transform:uppercase;letter-spacing:.055em;font-size:12px;}
+  .btn-gold{background:var(--coral);color:#090909;box-shadow:0 7px 20px rgba(255,101,47,.17);}
+  .btn-gold:hover{background:#FF7847;color:#000;box-shadow:0 9px 25px rgba(255,101,47,.26);}
+  .btn-ghost{background:#151515;border-color:#3B3B3B;color:#E7E5DF;}
+  .btn-ghost:hover{background:var(--coral-soft);border-color:var(--coral);color:#FF8A61;}
+  .btn-teal{background:var(--coral);color:#080808;}
+  .btn-clay{background:rgba(255,90,61,.08);}
+
+  .lead{background:#141414;border-color:#2A2A2A;}
+  .lead:hover{border-color:var(--coral);box-shadow:0 10px 25px rgba(0,0,0,.32);}
+  .lead.active{background:linear-gradient(135deg,rgba(255,101,47,.12),#141414 48%);}
+  .lead .msg{color:#989691;}
+  .lead .time{color:#66645F;}
+  .lead-status{color:#777570;}
+  .chan.wa{background:rgba(50,201,138,.13);color:#59D79F;}
+  .chan.ig{background:rgba(255,101,47,.13);color:#FF8D65;}
+  .chan.web{background:rgba(243,166,41,.13);color:#F3B651;}
+  .chan.pf{background:rgba(117,134,255,.13);color:#98A5FF;}
+
+  .stream{color:#D8D6D0;}
+  .step:hover{background:rgba(255,255,255,.018);}
+  .step .body .lead-line{color:#F0EEE8;}
+  .step .body .detail{color:#8C8A85;}
+  .chip{background:#1D1D1D;border-color:#393939;color:#9B9994;}
+  .chip b{color:#F7F5EF;}
+  .score-wrap{background:#181818;border-color:#303030;}
+  .gauge{background:conic-gradient(var(--gaugecol,var(--coral)) calc(var(--p)*1%), #2C2C2C 0);}
+  .gauge::before{background:#181818;}
+
+  .phone{background:#0B0B0B;border-color:#303030;color:#F2F0EA;box-shadow:0 18px 45px rgba(0,0,0,.4);}
+  .phone .ph-top{border-bottom-color:#292929;}
+  .ph-ava{background:var(--coral);color:#0A0A0A;}
+  .ph-top .st{color:#74726D;}
+  .bubble{background:#202020;border:1px solid #353535;color:#F0EEE8;box-shadow:none;}
+  .bubble .bmeta{color:#FF8A61;}
+  .ph-note{color:#6E6C67;}
+  .hold-banner{background:rgba(255,90,61,.08);border-color:rgba(255,90,61,.58);}
+
+  .crm-grid{background:#292929;border-color:#292929;}
+  .crm-cell{background:#121212;}
+  .crm-cell .v{color:#EFEDE7;}
+  .route-card{background:linear-gradient(135deg,rgba(255,101,47,.14),rgba(255,101,47,.035));border-color:rgba(255,101,47,.35);}
+  .route-card .route-sla{color:#FF8A61;}
+  .crm-sync.ok{background:rgba(50,201,138,.07);color:#EAE8E2;}
+  textarea,.own select,.own input,.own textarea{background:#181818;border-color:#393939;color:#F5F3ED;}
+  textarea::placeholder,.own input::placeholder,.own textarea::placeholder{color:#686661;}
+  select{color-scheme:dark;}
+
+  .grow{border-bottom-color:#292929;}
+  .grow .gv{color:#E9E7E1;}
+  .outcome{background:#121212;border-color:#292929;position:relative;overflow:hidden;}
+  .outcome::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--coral),transparent);}
+  .outcome .ov{color:#F9F7F1;}
+  .outcome .ov.accent{color:var(--coral);}
+  .demo-note{background:#171717;border:1px solid #292929;}
+  .log-row{border-bottom-color:#292929;}
+  .foot{color:#85837E;}
+  .foot code{background:rgba(255,101,47,.11);color:#FF8A61;}
+  .foot a{color:#FF8A61;border-bottom-color:#4A3028;}
 
   /* ---------- Responsive ---------- */
   @media(max-width:1080px){.stage{grid-template-columns:260px 1fr;}.col.right{grid-column:1/-1;}}
-  @media(max-width:820px){.stage{grid-template-columns:1fr;}.hero-stats{gap:16px;width:100%;}.topbar{gap:12px;}.log-row{grid-template-columns:60px 82px 1fr;}.log-row .conf{display:none;}}
+  @media(max-width:1080px){.outcome-grid{grid-template-columns:repeat(3,1fr);}}
+  @media(max-width:820px){.stage{grid-template-columns:1fr;}.hero-stats{gap:16px;width:100%;}.topbar{gap:12px;}.log-row{grid-template-columns:60px 82px 1fr;}.log-row .conf{display:none;}.outcome-grid{grid-template-columns:repeat(2,1fr);}}
   @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important;}}
 </style>
 </head>
@@ -230,7 +362,7 @@
     <div class="hero-stats">
       <div class="stat">
         <span class="val live" id="statTimer">0.0s</span>
-        <span class="lbl">Time to first response</span>
+        <span class="lbl">Avg meaningful response</span>
       </div>
       <div class="stat">
         <span class="val" id="statHandled">0</span>
@@ -272,19 +404,6 @@
             <textarea id="ownMsg" aria-label="Enquiry message" placeholder="e.g. Looking for a 2-bed in Dubai Marina, budget 2.5M, cash, viewing this week"></textarea>
             <button class="btn btn-ghost" id="ownBtn">Process this lead &nbsp;<span class="kbd">⌘↵</span></button>
           </div>
-          <div class="composer">
-            <div class="comp-head">
-              <span class="eyebrow">Or write your own</span>
-              <select id="compChan" aria-label="Lead channel">
-                <option value="wa">WhatsApp</option>
-                <option value="ig">Instagram</option>
-                <option value="web">Web form</option>
-                <option value="pf">Property Finder</option>
-              </select>
-            </div>
-            <textarea id="compText" rows="2" placeholder="e.g. Looking for a 3-bed in Dubai Hills, budget 4M, mortgage buyer, viewing this weekend?"></textarea>
-            <button class="btn btn-ghost btn-sm" id="compBtn" style="width:100%;margin-top:8px;">Process this lead</button>
-          </div>
           <div id="inbox">
             <div class="empty">No leads yet.<br>Tap <b>Simulate inbound lead</b> to drop a real Dubai enquiry into the queue.</div>
           </div>
@@ -325,7 +444,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Data governance</h2><span class="eyebrow">UAE PDPL-aligned</span></div>
+        <div class="card-head"><h2>Data governance</h2><span class="eyebrow">PDPL-aware demo</span></div>
         <div class="card-body" id="govBody">
           <div class="placeholder">Lawful basis, PII captured, retention &amp; residency appear here — computed per lead, not a policy PDF.</div>
         </div>
@@ -345,6 +464,23 @@
     </section>
   </main>
 
+  <section class="outcomes">
+    <div class="card">
+      <div class="card-head"><h2>CEO outcome dashboard</h2><span class="eyebrow">Conversion engine · demo session</span></div>
+      <div class="card-body">
+        <div class="outcome-grid">
+          <div class="outcome"><div class="ov accent" id="kpiSla">—</div><div class="ok">SLA attainment</div><div class="hint">meaningful replies under 5 min</div></div>
+          <div class="outcome"><div class="ov" id="kpiAutomation">—</div><div class="ok">Automation rate</div><div class="hint">safe replies sent automatically</div></div>
+          <div class="outcome"><div class="ov" id="kpiViewings">0</div><div class="ok">Viewings booked</div><div class="hint">from this demo session</div></div>
+          <div class="outcome"><div class="ov" id="kpiPipeline">AED 0</div><div class="ok">Pipeline influenced</div><div class="hint">qualified lead value, not revenue</div></div>
+          <div class="outcome"><div class="ov" id="kpiHours">0h</div><div class="ok">Broker time returned</div><div class="hint">illustrative at 8 min per lead</div></div>
+          <div class="outcome"><div class="ov" id="kpiEscalations">0</div><div class="ok">Risk escalations</div><div class="hint">human judgment protected</div></div>
+        </div>
+        <div class="demo-note">Session metrics are labelled estimates until connected to Kirpa’s live channel, CRM, calendar, and closed-deal data.</div>
+      </div>
+    </div>
+  </section>
+
   <!-- DECISION LOG -->
   <section class="ledger">
     <div class="card">
@@ -357,15 +493,12 @@
   </section>
 
   <footer class="foot">
-    <p><b>How the intelligence works.</b> This public demo runs a transparent, deterministic reasoning engine — zero cost, instant, and it never breaks when you open it on a phone. The architecture is LLM-ready: every decision flows through one <code>reason()</code> dispatcher, so swapping in a live model (Claude / OpenAI / a free Groq endpoint via a serverless proxy) is a single-function change. See <code>AI_CONFIG</code> and <code>reasonWithLLM()</code> in the source.</p>
+    <p><b>How the intelligence works.</b> This public demo runs a transparent, deterministic reasoning engine. Hard customer constraints are enforced before any property can be auto-sent; uncertain, unmatched, VIP, legal, negotiation, and return-related enquiries route to a human. The architecture is LLM-ready through one <code>reason()</code> dispatcher.</p>
     <p><b>One honest stub:</b> message <i>drafting</i> is real; the WhatsApp <i>send</i> is simulated. A production send needs a verified WhatsApp Business number (Meta / Twilio) — a few days of provisioning, wiring already sketched in the README.</p>
-    <p>Built by Roshan Ali for Kirpa Properties · <a href="#" id="repoLink">source on GitHub</a></p>
+    <p>Built by Roshan Ali for Kirpa Properties · <a href="https://github.com/roshanalii/Speed_to_Lead_Agent" id="repoLink" target="_blank" rel="noopener">source on GitHub</a></p>
   </footer>
 
-<!-- ENGINE (inlined by build.js — edit agent.js / crm.js, then run: node build.js) -->
-<!-- engine + CRM adapter inlined so index.html is fully self-contained (runs
-     anywhere with zero setup). Source of truth: agent.js / crm.js, exercised by
-     test.js. Regenerate after editing them:  node inline.js  -->
+<!-- ENGINE (generated from agent.js + crm.js; run: node inline.js) -->
 <script>
 /* ============================================================================
    KIRPA · SPEED-TO-LEAD AGENT — reasoning engine
@@ -402,6 +535,12 @@ const INVENTORY = [
 ];
 
 const AGENT_NAME = 'Layla';
+const BROKERS = [
+  {id:'BR-01', name:'Layla', areas:['Dubai Marina','JBR','Emaar Beachfront'], languages:['English','Arabic'], tier:'standard'},
+  {id:'BR-02', name:'Omar', areas:['Dubai Hills Estate','Arabian Ranches','JVC'], languages:['English','Arabic'], tier:'standard'},
+  {id:'BR-03', name:'Maya', areas:['Business Bay','Downtown Dubai','JLT'], languages:['English','Hindi'], tier:'standard'},
+  {id:'BR-04', name:'Nadia', areas:['Palm Jumeirah','Jumeirah'], languages:['English','Arabic','Russian'], tier:'senior'},
+];
 
 /* ============================================================================
    REASONING ENGINE  (deterministic; swap-in point for a live LLM)
@@ -535,9 +674,9 @@ function matchInventory(s){
 
   let pool = INVENTORY.slice();
   if(s.area) pool = pool.filter(i=>i.area===s.area);
-  if(s.type && s.type!=='apartment') pool = pool.filter(i=>i.type===s.type);
-  if(s.beds!==null && s.beds>0) pool = pool.filter(i=>Math.abs(i.beds-s.beds)<=1);
-  if(s.budget) pool = pool.filter(i=>i.price <= s.budget*1.12);
+  if(s.type) pool = pool.filter(i=>i.type===s.type);
+  if(s.beds!==null) pool = pool.filter(i=>i.beds===s.beds);
+  if(s.budget) pool = pool.filter(i=>i.price <= s.budget);
   if(s.intent==='invest') pool = pool.filter(i=>i.status==='off-plan' || i.price < 2000000);
 
   pool.sort((a,b)=>{
@@ -545,9 +684,16 @@ function matchInventory(s){
     const db = s.budget ? Math.abs(b.price-s.budget) : b.price;
     return da-db;
   });
-  // if filters were too tight but we DO have an area, widen to area-only
-  if(pool.length===0 && s.area) pool = INVENTORY.filter(i=>i.area===s.area).slice(0,2);
-  return pool.slice(0,3);
+  return pool.slice(0,3).map(i=>({
+    ...i,
+    fit:'exact',
+    matchReasons:[
+      s.area ? `Exact community: ${s.area}` : null,
+      s.type ? `Exact property type: ${s.type}` : null,
+      s.beds!==null ? `Exact size: ${s.beds===0?'studio':s.beds+' bed'}` : null,
+      s.budget ? `Within budget (${shortAED(i.price)} ≤ ${shortAED(s.budget)})` : null,
+    ].filter(Boolean)
+  }));
 }
 
 /* 4 — Draft the WhatsApp first response */
@@ -573,6 +719,8 @@ function draftReply(s, matches){
     mid = `I've got a few that fit:\n${lines}`;
   } else if(s.intent === 'rent'){
     mid = `I'll pull our current rental options${s.area?` in ${s.area}`:''} and send them across shortly.`;
+  } else if(s.area && s.budget && (s.type || s.beds!==null)){
+    mid = `I don't want to send you an unsuitable option. I couldn't verify an exact live match within those requirements, so I've routed this to our ${s.area} specialist to check fresh and off-market availability.`;
   } else if(s.missing.includes('budget') || s.missing.includes('area')){
     mid = `To line up the right options, could you share your budget${s.area?'':' and preferred area'}? I'll send a shortlist straight away.`;
   } else {
@@ -591,15 +739,43 @@ function assessGovernance(s, scored, matches, autoSend){
   const reasons=[]; let hold=false;
   if(s.redFlags.length){ hold=true; s.redFlags.forEach(r=>reasons.push(r)); }
   if(scored.band==='cold' && s.missing.length>=3){ hold=true; reasons.push('Too little to qualify — human nudge needed'); }
-  if(matches.some(m=>m.price>=10000000)){ hold=true; reasons.push('VIP-value enquiry (≥ AED 10M) — route to senior broker'); }
+  if(s.budget>=10000000 || matches.some(m=>m.price>=10000000)){ hold=true; reasons.push('VIP-value enquiry (≥ AED 10M) — route to senior broker'); }
+  if(s.intent==='rent'){ hold=true; reasons.push('Rental inventory is not connected — route to a leasing specialist'); }
+  if(s.area && s.budget && (s.type || s.beds!==null) && matches.length===0){
+    hold=true; reasons.push('No exact compliant inventory match — specialist verification required');
+  }
   if(!autoSend){ hold=true; reasons.push('Auto-send is off — awaiting human approval'); }
 
   // confidence: extraction completeness × match quality
   const filled = ['area','budget','intent'].filter(k=>s[k]).length;
-  let confidence = Math.round((filled/3)*60 + (matches.length?30:0) + (s.redFlags.length?0:10));
+  let confidence = Math.round((filled/3)*55 + (matches.length?35:0) + (s.redFlags.length?0:10));
   confidence = Math.max(20, Math.min(98, confidence));
+  if(confidence < 75 && !hold){ hold=true; reasons.push(`Confidence ${confidence}% is below the 75% auto-send threshold`); }
 
   return {decision: hold?'hold':'auto', reasons, confidence};
+}
+
+/* 6 — Route to the best available broker. Production availability comes from
+   the CRM/calendar; this deterministic roster keeps the demo explainable. */
+function routeLead(lead, s, gov){
+  const language = /[\u0600-\u06FF]/.test(lead.text) ? 'Arabic' : 'English';
+  const vip = (s.budget||0) >= 10000000;
+  let candidates = BROKERS.filter(b=>
+    (!s.area || b.areas.includes(s.area)) &&
+    b.languages.includes(language) &&
+    (!vip || b.tier==='senior')
+  );
+  if(!candidates.length) candidates = BROKERS.filter(b=>b.languages.includes(language) && (!vip || b.tier==='senior'));
+  const broker = candidates[0] || BROKERS[0];
+  return {
+    broker,
+    language,
+    priority: vip ? 'VIP' : gov.decision==='hold' ? 'Review' : 'Standard',
+    slaMinutes: vip ? 2 : gov.decision==='hold' ? 5 : 15,
+    reason: s.area && broker.areas.includes(s.area)
+      ? `${s.area} specialist · ${language}`
+      : `${language} coverage · next available`
+  };
 }
 
 /* 6 — Data governance: what PII did we just handle, and under what basis?
@@ -615,7 +791,7 @@ function assessDataGovernance(lead, s){
 
   // lawful basis: replying to a lead-initiated enquiry is defensible as legitimate
   // interest / implied consent. Any OUTBOUND marketing would need explicit opt-in.
-  const basis = 'Replying to a lead-initiated enquiry (legitimate interest). Outbound marketing would require explicit opt-in.';
+  const basis = 'Purpose: respond to a customer-initiated property enquiry. Confirm the organisation’s applicable UAE PDPL lawful basis before production.';
 
   return {
     pii,
@@ -624,7 +800,9 @@ function assessDataGovernance(lead, s){
     retention: 'Active lead: 24 months, then anonymised for analytics.',
     residency: 'Demo: processed in-browser, no egress. Production: data stays in your chosen region via the serverless proxy.',
     masking: pii.length ? 'Contact details (phone/email) redacted in the decision log; name and handle shown.'
-                        : 'No direct contact PII in the message body.'
+                        : 'No direct contact PII in the message body.',
+    rights: 'Production workflow must support access, correction, deletion, opt-out, and human review of automated decisions.',
+    status: 'PDPL-aware demo controls — legal and security review required before production.'
   };
 }
 
@@ -659,7 +837,8 @@ async function reason(lead, autoSend){
   const reply   = draftReply(signals, matches);
   const gov     = assessGovernance(signals, scored, matches, autoSend);
   const data    = assessDataGovernance(lead, signals);
-  return {signals, scored, matches, reply, gov, data};
+  const routing = routeLead(lead, signals, gov);
+  return {signals, scored, matches, reply, gov, data, routing};
 }
 
 /* Going live: point AI_CONFIG.endpoint at a serverless proxy (keys stay server-
@@ -678,16 +857,15 @@ async function reasonWithLLM(lead, autoSend){
   return await r.json();
 }
 
-const API = { AI_CONFIG, INVENTORY, AGENT_NAME, fmtAED, shortAED,
+const API = { AI_CONFIG, INVENTORY, BROKERS, AGENT_NAME, fmtAED, shortAED,
   extractSignals, scoreLead, matchInventory, draftReply,
-  assessGovernance, assessDataGovernance, summarizeCall, reason, reasonWithLLM };
+  assessGovernance, routeLead, assessDataGovernance, summarizeCall, reason, reasonWithLLM };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else Object.assign(root, API);
 
 })(typeof window !== 'undefined' ? window : globalThis);
-</script>
-<script>
+
 /* ============================================================================
    KIRPA · SPEED-TO-LEAD AGENT — CRM adapter
    ----------------------------------------------------------------------------
@@ -712,7 +890,7 @@ const CRM_CONFIG = {
 const CHAN_SOURCE = { wa:'WhatsApp', ig:'Instagram', web:'Website', pf:'Property Finder' };
 
 /* Normalise the agent's internal signals into one provider-neutral record. */
-function baseRecord(lead, s, scored, matches, gov, firstResponseSec){
+function baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing=null){
   return {
     fullName: lead.who,
     source: CHAN_SOURCE[lead.chan] || 'Other',
@@ -725,7 +903,10 @@ function baseRecord(lead, s, scored, matches, gov, firstResponseSec){
          : scored.band === 'warm' ? 'Qualified - Warm' : 'New',
     score: scored.score,
     matchedRefs: matches.map(m => m.ref),
-    owner: gov.decision === 'hold' ? 'Senior Broker (escalated)' : 'AI Agent (auto)',
+    owner: routing?.broker?.name || (gov.decision === 'hold' ? 'Senior Broker (escalated)' : 'AI Agent (auto)'),
+    ownerId: routing?.broker?.id || null,
+    routingReason: routing?.reason || null,
+    responseSlaMinutes: routing?.slaMinutes || null,
     firstResponseSec: (firstResponseSec == null) ? null : Number(firstResponseSec.toFixed(1)),
   };
 }
@@ -742,7 +923,10 @@ const ADAPTERS = {
       Stage: r.stage,
       LeadScore: r.score,
       AssignedTo: r.owner,
+      AssignedToId: r.ownerId,
+      ResponseSLA: r.responseSlaMinutes,
       Notes: `Auto-qualified by AI (score ${r.score}). Matches: ${r.matchedRefs.join(', ') || '—'}.` +
+             (r.routingReason ? ` Routed: ${r.routingReason}.` : '') +
              (r.firstResponseSec != null ? ` First response ${r.firstResponseSec}s.` : '')
     }; }
   },
@@ -779,10 +963,10 @@ const ADAPTERS = {
 };
 
 /* Push a lead to the configured CRM. Returns a normalised result the UI renders. */
-async function pushToCRM(lead, s, scored, matches, gov, firstResponseSec){
+async function pushToCRM(lead, s, scored, matches, gov, firstResponseSec, routing=null){
   const provider = CRM_CONFIG.provider;
   const adapter = ADAPTERS[provider] || ADAPTERS.leadrat;
-  const record = baseRecord(lead, s, scored, matches, gov, firstResponseSec);
+  const record = baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing);
   const payload = adapter.map(record);
 
   if (CRM_CONFIG.mode === 'mock'){
@@ -858,7 +1042,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const leads = [];
-let metrics = {handled:0, auto:0, hold:0, times:[]};
+let metrics = {handled:0, auto:0, hold:0, times:[], slaHit:0, viewings:0, pipelineAED:0};
 let processing = false;
 
 function chanBadge(c){ return `<span class="chan ${c}">${CHAN_LABEL[c]}</span>`; }
@@ -866,17 +1050,18 @@ function nowClock(){ const d=new Date(); return d.toTimeString().slice(0,5); }
 
 function renderInbox(){
   const box=$('inbox');
-  $('inboxCount').textContent = `${leads.length} in queue`;
+  const openCount=leads.filter(l=>!l.done).length;
+  $('inboxCount').textContent = `${openCount} open · ${leads.length} total`;
   if(!leads.length){ box.innerHTML='<div class="empty">No leads yet.<br>Tap <b>Simulate inbound lead</b> to drop a real Dubai enquiry into the queue.</div>'; return; }
   box.innerHTML = leads.map(l=>`
     <div class="lead ${l.active?'active':''} ${l.done?'done':''}" data-id="${l.id}"
          role="button" tabindex="0" aria-label="Process lead from ${esc(l.who)}">
-      <div class="lead-top">${chanBadge(l.chan)}<span class="who">${esc(l.who)}</span></div>
+      <div class="lead-top">${chanBadge(l.chan)}<span class="who">${esc(l.who)}</span><span class="lead-status">${l.active?'processing':l.done?'complete':'new'}</span></div>
       <div class="msg">${esc(l.text)}</div>
       <div class="time">${l.clock} · lead #${l.id}</div>
     </div>`).join('');
   box.querySelectorAll('.lead').forEach(el=>{
-    const go=()=>{ if(!processing) runLead(parseInt(el.dataset.id,10)); };
+    const go=()=>{ if(!processing){ const l=leads.find(x=>x.id===parseInt(el.dataset.id,10)); if(l && !l.done) runLead(l.id); } };
     el.onclick=go;
     el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } };
   });
@@ -894,6 +1079,7 @@ const wait = ms => new Promise(r=>setTimeout(r,ms));
 
 async function runLead(id){
   const lead = leads.find(l=>l.id===id); if(!lead) return;
+  const firstRun=!lead.done;
   processing=true; $('simBtn').disabled=true;
   leads.forEach(l=>l.active=(l.id===id)); renderInbox();
 
@@ -916,7 +1102,7 @@ async function runLead(id){
     processing=false; $('simBtn').disabled=false;
     return;
   }
-  const {signals:s, scored, matches, reply, gov, data} = R;
+  const {signals:s, scored, matches, reply, gov, data, routing} = R;
 
   // step helper
   async function step(mark, cls, lead_line, detail, delay=520){
@@ -955,8 +1141,8 @@ async function runLead(id){
 
   // match
   const matchTxt = matches.length
-    ? matches.map(m=>`${m.ref} · ${shortAED(m.price)}`).join('  ·  ')
-    : 'no exact match — asking a qualifying question';
+    ? matches.map(m=>`${m.ref} · ${shortAED(m.price)} · exact constraints`).join('  ·  ')
+    : 'no compliant exact match — no unsuitable property will be sent';
   await step('›','',`Matched inventory — ${matches.length} unit${matches.length===1?'':'s'}`, matchTxt);
 
   // draft
@@ -973,22 +1159,22 @@ async function runLead(id){
 
   if(gov.decision==='auto'){
     await step('✓','ok','Auto-sent to lead', `confidence ${gov.confidence}% · no human needed`, 0);
-    metrics.auto++; metrics.times.push(elapsed);   // only sent leads count toward time-to-first-response
-    renderResponse(lead, reply, 'sent', elapsed);
+    if(firstRun){ metrics.auto++; metrics.times.push(elapsed); }   // only sent leads count toward time-to-first-response
+    renderResponse(lead, reply, 'sent', elapsed, gov, routing);
   } else {
     await step('⏸','hold','Held for human approval', gov.reasons[0]||'awaiting review', 0);
-    metrics.hold++;                                 // held ≠ responded → excluded from the timing average
-    renderResponse(lead, reply, 'hold', elapsed, gov);
+    if(firstRun) metrics.hold++;                    // held ≠ responded → excluded from the timing average
+    renderResponse(lead, reply, 'hold', elapsed, gov, routing);
   }
   $('runtime').innerHTML=`done in <b>${elapsed.toFixed(2)}s</b>`;
 
   // CRM + metrics + log
-  renderCRM(lead, s, scored, matches, gov);
+  renderCRM(lead, s, scored, matches, gov, routing);
   renderGovernance(data);
 
   // push to the configured CRM (LeadRat by default; mock mode in the demo)
   try{
-    const crmRes = await pushToCRM(lead, s, scored, matches, gov, gov.decision==='auto'?elapsed:null);
+    const crmRes = await pushToCRM(lead, s, scored, matches, gov, gov.decision==='auto'?elapsed:null, routing);
     await step('✓','ok',`Synced to ${crmRes.provider}`, `record ${crmRes.id}${crmRes.simulated?' · demo':''}`, 0);
     renderCRMSync(crmRes);
   }catch(crmErr){
@@ -996,7 +1182,11 @@ async function runLead(id){
     renderCRMSync({ok:false, provider:(window.CRM_CONFIG&&CRM_CONFIG.provider)||'CRM', error:crmErr.message});
   }
 
-  metrics.handled++;
+  if(firstRun){
+    metrics.handled++;
+    if(gov.decision==='auto' && elapsed < 300) metrics.slaHit++;
+    if(scored.band==='hot') metrics.pipelineAED += matches[0]?.price || s.budget || 0;
+  }
   updateMetrics();
   logDecision(lead, scored, gov, elapsed);
 
@@ -1004,7 +1194,7 @@ async function runLead(id){
   processing=false; $('simBtn').disabled=false;
 }
 
-function renderResponse(lead, reply, mode, elapsed, gov){
+function renderResponse(lead, reply, mode, elapsed, gov, routing){
   const initials=esc(lead.who[0]||'K');
   let holdHtml='';
   if(mode==='hold'){
@@ -1031,7 +1221,8 @@ function renderResponse(lead, reply, mode, elapsed, gov){
         <div class="bubble">${esc(reply).replace(/\n/g,'<br>')}<span class="bmeta">${stamp} ✓✓</span></div>
       </div>
       <div class="ph-note">Drafting is real · channel send is simulated in this demo</div>
-    </div>`;
+    </div>
+    ${mode==='sent'?`<button class="btn btn-teal" id="bookBtn" style="width:100%;margin-top:10px;">Book viewing with ${esc(routing?.broker?.name||'broker')}</button>`:''}`;
   const ab=$('approveBtn'), eb=$('editBtn');
   if(ab) ab.onclick=()=>{
     $('respState').textContent='approved & sent';
@@ -1054,12 +1245,27 @@ function renderResponse(lead, reply, mode, elapsed, gov){
       logDecision(lead, null, {decision:'approved',confidence:100,reasons:['Human edited & approved']}, elapsed, true);
     };
   };
+  const book=$('bookBtn');
+  if(book) book.onclick=()=>{
+    if(book.dataset.booked) return;
+    book.dataset.booked='1';
+    book.textContent='✓ Viewing reserved · tomorrow 6:00 PM';
+    book.disabled=true;
+    metrics.viewings++;
+    updateMetrics();
+    logDecision(lead, null, {decision:'booked',confidence:100,reasons:['Viewing booked']}, elapsed, true);
+  };
 }
 
-function renderCRM(lead, s, scored, matches, gov){
+function renderCRM(lead, s, scored, matches, gov, routing){
   const cell=(k,v,tag)=>`<div class="crm-cell"><div class="k">${k}</div><div class="v ${tag?'tag':''}">${v}</div></div>`;
   const full=(k,v)=>`<div class="crm-cell full"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-  $('crmBody').innerHTML=`<div class="crm"><div class="crm-grid">
+  $('crmBody').innerHTML=`<div class="crm">
+    <div class="route-card">
+      <div><div class="route-name">${esc(routing?.broker?.name||'Next available broker')}</div><div class="route-why">${esc(routing?.reason||'availability-based routing')}</div></div>
+      <div class="route-sla">${esc(routing?.priority||'Standard')} · ${routing?.slaMinutes||15}m SLA</div>
+    </div>
+    <div class="crm-grid">
     ${cell('Lead', esc(lead.who))}
     ${cell('Source', CHAN_LABEL[lead.chan])}
     ${cell('Stage', scored.band==='hot'?'Qualified · hot':scored.band==='warm'?'Qualified · warm':'New · nurture', true)}
@@ -1070,7 +1276,7 @@ function renderCRM(lead, s, scored, matches, gov){
     ${cell('Finance', s.financing||'—')}
     ${full('Matched units', matches.length?matches.map(m=>m.ref).join(', '):'none — qualifying')}
     ${full('Next action', gov.decision==='hold'?'Human review → then send':'Follow-up in 24h if no reply')}
-    ${full('Owner', gov.decision==='hold'?'Senior broker (escalated)':AGENT_NAME+' (auto)')}
+    ${full('Owner', `${esc(routing?.broker?.name||AGENT_NAME)} · ${esc(routing?.broker?.id||'auto')}`)}
   </div><div class="crm-sync" id="crmSync"></div></div>`;
 }
 
@@ -1096,7 +1302,9 @@ function renderGovernance(data){
     row('Minimisation', data.minimisation) +
     row('Retention', data.retention) +
     row('Residency', data.residency) +
-    row('Masking', data.masking);
+    row('Masking', data.masking) +
+    row('Data rights', data.rights) +
+    row('Readiness', data.status, true);
 }
 
 function updateMetrics(){
@@ -1108,6 +1316,15 @@ function updateMetrics(){
   } else {
     $('statTimer').textContent = '—';   // nothing auto-sent yet
   }
+  const pct=(n,d)=>d?Math.round(n/d*100)+'%':'—';
+  $('kpiSla').textContent=pct(metrics.slaHit,metrics.handled);
+  $('kpiAutomation').textContent=pct(metrics.auto,metrics.handled);
+  $('kpiViewings').textContent=metrics.viewings;
+  $('kpiPipeline').textContent=metrics.pipelineAED>=1000000
+    ? `AED ${(metrics.pipelineAED/1000000).toFixed(1).replace(/\.0$/,'')}M`
+    : `AED ${Math.round(metrics.pipelineAED/1000)}K`;
+  $('kpiHours').textContent=(metrics.handled*8/60).toFixed(1).replace(/\.0$/,'')+'h';
+  $('kpiEscalations').textContent=metrics.hold;
 }
 
 function logDecision(lead, scored, gov, elapsed){
@@ -1115,12 +1332,14 @@ function logDecision(lead, scored, gov, elapsed){
   if(log.querySelector('.empty')) log.innerHTML='';
   const cls = gov.decision;
   const who = esc(lead.who);
-  const label = gov.decision==='auto'?'AUTO-SENT':gov.decision==='approved'?'APPROVED':'ESCALATED';
+  const label = gov.decision==='auto'?'AUTO-SENT':gov.decision==='approved'?'APPROVED':gov.decision==='booked'?'VIEWING':'ESCALATED';
   const reason = gov.decision==='auto'
     ? `${who} · qualified ${scored?scored.band:''}, sent in ${elapsed.toFixed(1)}s`
     : gov.decision==='approved'
       ? `${who} · human approved and sent`
-      : `${who} · ${esc(gov.reasons[0]||'')}`;
+      : gov.decision==='booked'
+        ? `${who} · viewing reserved for tomorrow at 6:00 PM`
+        : `${who} · ${esc(gov.reasons[0]||'')}`;
   const row=document.createElement('div');
   row.className='log-row';
   row.innerHTML=`<span class="lt">${nowClock()}</span>
@@ -1156,9 +1375,8 @@ function processOwnLead(){
 $('ownBtn').onclick=processOwnLead;
 $('ownMsg').addEventListener('keydown',e=>{ if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){ e.preventDefault(); processOwnLead(); }});
 $('simBtn').onclick=simulate;
-$('repoLink').onclick=(e)=>{ e.preventDefault(); alert('Replace this link with your GitHub repo URL in index.html (search: repoLink).'); };
-
 renderInbox();
+updateMetrics();
 </script>
 </body>
 </html>

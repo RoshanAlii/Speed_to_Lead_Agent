@@ -22,7 +22,7 @@ const CRM_CONFIG = {
 const CHAN_SOURCE = { wa:'WhatsApp', ig:'Instagram', web:'Website', pf:'Property Finder' };
 
 /* Normalise the agent's internal signals into one provider-neutral record. */
-function baseRecord(lead, s, scored, matches, gov, firstResponseSec){
+function baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing=null){
   return {
     fullName: lead.who,
     source: CHAN_SOURCE[lead.chan] || 'Other',
@@ -35,7 +35,10 @@ function baseRecord(lead, s, scored, matches, gov, firstResponseSec){
          : scored.band === 'warm' ? 'Qualified - Warm' : 'New',
     score: scored.score,
     matchedRefs: matches.map(m => m.ref),
-    owner: gov.decision === 'hold' ? 'Senior Broker (escalated)' : 'AI Agent (auto)',
+    owner: routing?.broker?.name || (gov.decision === 'hold' ? 'Senior Broker (escalated)' : 'AI Agent (auto)'),
+    ownerId: routing?.broker?.id || null,
+    routingReason: routing?.reason || null,
+    responseSlaMinutes: routing?.slaMinutes || null,
     firstResponseSec: (firstResponseSec == null) ? null : Number(firstResponseSec.toFixed(1)),
   };
 }
@@ -52,7 +55,10 @@ const ADAPTERS = {
       Stage: r.stage,
       LeadScore: r.score,
       AssignedTo: r.owner,
+      AssignedToId: r.ownerId,
+      ResponseSLA: r.responseSlaMinutes,
       Notes: `Auto-qualified by AI (score ${r.score}). Matches: ${r.matchedRefs.join(', ') || '—'}.` +
+             (r.routingReason ? ` Routed: ${r.routingReason}.` : '') +
              (r.firstResponseSec != null ? ` First response ${r.firstResponseSec}s.` : '')
     }; }
   },
@@ -89,10 +95,10 @@ const ADAPTERS = {
 };
 
 /* Push a lead to the configured CRM. Returns a normalised result the UI renders. */
-async function pushToCRM(lead, s, scored, matches, gov, firstResponseSec){
+async function pushToCRM(lead, s, scored, matches, gov, firstResponseSec, routing=null){
   const provider = CRM_CONFIG.provider;
   const adapter = ADAPTERS[provider] || ADAPTERS.leadrat;
-  const record = baseRecord(lead, s, scored, matches, gov, firstResponseSec);
+  const record = baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing);
   const payload = adapter.map(record);
 
   if (CRM_CONFIG.mode === 'mock'){

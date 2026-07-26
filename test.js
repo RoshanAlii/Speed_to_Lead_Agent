@@ -47,7 +47,7 @@ check('VIP-value match (>= AED 10M) routes to a human',
 check('near-empty enquiry ("hi") is escalated',
   run('hi', 'Unknown').gov.decision === 'hold');
 check('clean qualified lead is auto-sent',
-  run('need a studio in JVC around 600k, ready, mortgage, viewing this weekend?', 'James').gov.decision === 'auto');
+  run('need a studio in JVC around 700k, ready, mortgage, viewing this weekend?', 'James').gov.decision === 'auto');
 
 console.log('\nMatching integrity');
 check('empty enquiry yields NO phantom inventory matches',
@@ -56,6 +56,17 @@ check('discount-only enquiry (no area/budget/type) yields no matches',
   run('can you do a 20% discount?', 'Fatima').matches.length === 0);
 check('matched units respect a stated budget ceiling',
   run('2 bed dubai marina under 2.5M').matches.every(m => m.price <= 2500000 * 1.12));
+const impossibleBudget = run('2 bed Dubai Marina, budget AED 1M, cash buyer');
+check('no area-only fallback can violate the budget',
+  impossibleBudget.matches.length === 0);
+check('no compliant exact match is held for a specialist',
+  impossibleBudget.gov.decision === 'hold');
+check('bedroom count is an exact hard constraint',
+  run('2 bed Dubai Marina, budget AED 2.5M').matches.every(m => m.beds === 2));
+check('property type is an exact hard constraint',
+  run('3 bed apartment in Dubai Hills, budget AED 10M').matches.every(m => m.type === 'apartment'));
+check('matched units carry explainable fit reasons',
+  run('2 bed Dubai Marina, budget AED 2.5M').matches.every(m => m.fit === 'exact' && m.matchReasons.length >= 3));
 
 console.log('\nRegression: plural property types (previously missed)');
 check('"villas" (plural) is detected as villa',
@@ -75,6 +86,20 @@ check('lawful basis is stated',        typeof g.basis === 'string' && g.basis.le
 check('captured name is flagged as PII', g.pii.includes('name'));
 check('retention policy is stated',    /month|year/i.test(g.retention));
 check('data residency is stated',      typeof g.residency === 'string' && g.residency.length > 0);
+check('data-subject rights are stated', /access|deletion|human review/i.test(g.rights));
+check('demo avoids claiming production compliance', /review required/i.test(g.status));
+
+console.log('\nBroker routing');
+const routedMarina = A.routeLead(
+  {text:'2 bed Dubai Marina', who:'Rashid'},
+  run('2 bed Dubai Marina, budget AED 2.5M').s,
+  run('2 bed Dubai Marina, budget AED 2.5M').gov
+);
+check('lead routes to a community specialist', routedMarina.broker.areas.includes('Dubai Marina'));
+const vipRun = run('Palm Jumeirah villa, budget AED 20M');
+const vipRoute = A.routeLead({text:'Palm Jumeirah villa', who:'VIP'}, vipRun.s, vipRun.gov);
+check('VIP lead routes to a senior broker', vipRoute.broker.tier === 'senior');
+check('VIP lead gets the fastest SLA', vipRoute.slaMinutes === 2);
 
 console.log('\nCall summariser');
 const sum = A.summarizeCall(
@@ -122,6 +147,16 @@ const recHS = C.ADAPTERS.hubspot.map(C.baseRecord(sampleLead, sc2.s, sc2.scored,
 check('provider swap → HubSpot shape (properties.firstname)', recHS.properties.firstname === 'Rashid');
 check('default provider is leadrat',                 C.CRM_CONFIG.provider === 'leadrat');
 check('unknown provider falls back, never crashes',  (C.ADAPTERS['nope'] || C.ADAPTERS.leadrat).label === 'LeadRat');
+const routedRec = C.baseRecord(sampleLead, sc2.s, sc2.scored, sc2.matches, sc2.gov, 3.2, routedMarina);
+check('CRM record carries the routed broker id', routedRec.ownerId === routedMarina.broker.id);
+check('CRM record carries the response SLA', routedRec.responseSlaMinutes === routedMarina.slaMinutes);
+
+console.log('\nDeployed demo integrity');
+const fs = require('fs');
+const html = fs.readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+check('browser build contains the hardened routing engine', html.includes('function routeLead'));
+check('duplicate dead composer has been removed', !html.includes('id="compBtn"'));
+check('GitHub source link is real', /href="https:\/\/github\.com\/roshanalii\/Speed_to_Lead_Agent"/.test(html));
 
 // async: mock push returns an id without any network; live push without endpoint fails clearly
 (async () => {
