@@ -895,6 +895,7 @@ function baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing=nul
   return {
     externalId: lead.id,
     fullName: lead.who,
+    phone: lead.phone || null,
     enquiry: lead.text || '',
     source: CHAN_SOURCE[lead.chan] || 'Other',
     area: s.area || null,
@@ -925,6 +926,7 @@ const ADAPTERS = {
       const details = [
         `Original enquiry: ${r.enquiry || '—'}`,
         `Source: ${r.source}`,
+        `Phone: ${r.phone || '—'}`,
         `Qualification: ${r.stage} (${r.score}/100)`,
         `Area: ${r.area || '—'}`,
         `Intent: ${r.intent || '—'}`,
@@ -953,6 +955,9 @@ const ADAPTERS = {
         fields.opportunity = r.budgetAED;
         fields.currencyId = 'AED';
         fields.isManualOpportunity = true;
+      }
+      if (r.phone){
+        fields.fm = [{ typeId: 'PHONE', valueType: 'MOBILE', value: r.phone }];
       }
       return { entityTypeId: 1, fields };
     }
@@ -1057,7 +1062,7 @@ else Object.assign(root, API);
 
 /* ---- Lead scenarios (rotated on each simulate) ---------------------------- */
 const SCENARIOS = [
-  {chan:'wa',  who:'Rashid A.',  text:"Hi, looking for a 2 bedroom in Dubai Marina, budget around 2.5M. Cash buyer, want to move in next month."},
+  {chan:'wa',  who:'Rashid A.',  phone:'0588223256', text:"Hi, looking for a 2 bedroom in Dubai Marina, budget around 2.5M. Cash buyer, want to move in next month."},
   {chan:'ig',  who:'Aisha M.',   text:"saw your reel 😍 do you have any villas in Arabian Ranches? we're a family of 5"},
   {chan:'web', who:'Mr. Chen',   text:"Investor here. Looking for an off-plan 1BR in Business Bay under 1.6M for rental yield. What ROI can you guarantee?"},
   {chan:'pf',  who:'Fatima K.',  text:"Interested in this listing. Is the price negotiable? Can you do a 20% discount?"},
@@ -1314,6 +1319,7 @@ function renderCRM(lead, s, scored, matches, gov, routing){
     <div class="crm-grid">
     ${cell('Lead', esc(lead.who))}
     ${cell('Source', CHAN_LABEL[lead.chan])}
+    ${cell('Phone', lead.phone?esc(lead.phone):'—')}
     ${cell('Stage', scored.band==='hot'?'Qualified · hot':scored.band==='warm'?'Qualified · warm':'New · nurture', true)}
     ${cell('Score', scored.score+'/100', true)}
     ${cell('Area', s.area||'—')}
