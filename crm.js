@@ -2,21 +2,19 @@
    KIRPA · SPEED-TO-LEAD AGENT — CRM adapter
    ----------------------------------------------------------------------------
    The agent's qualified lead is pushed to a CRM through ONE normalised
-   interface. LeadRat is the default (best guess for Kirpa's stack), but the
-   provider is a one-line swap — a wrong guess costs a mapping function, never a
-   rewrite. Loaded by the browser (window) and by test.js (module.exports).
-
-   Field names in each adapter are best-effort mappings — confirm them against
-   the provider's own API docs before going live. The demo runs in 'mock' mode
-   (no network, no keys), so it never breaks in front of anyone.
+   interface. Bitrix24 is set as the active provider. Loaded by the browser 
+   (window) and by test.js (module.exports).
    ============================================================================ */
 (function (root) {
 'use strict';
 
 const CRM_CONFIG = {
-  provider: 'leadrat',  // best guess. one-line swap: 'propertyfinder' | 'propspace' | 'hubspot' | 'zoho'
-  mode: 'mock',         // 'mock' = demo (instant, no network) | 'live' = POST to your serverless proxy
-  endpoint: '',         // e.g. '/api/crm' — the proxy holds the CRM API key SERVER-SIDE, never in the browser
+  provider: 'bitrix24', // Options: 'bitrix24' | 'leadrat' | 'propertyfinder' | 'propspace' | 'hubspot' | 'zoho'
+  mode: 'live',         // 'mock' = demo | 'live' = POST to your Bitrix24 inbound webhook endpoint
+  
+  // REPLACE THIS URL WITH YOUR INBOUND WEBHOOK ENDPOINT FROM BITRIX24
+  // Format: https://YOUR_DOMAIN.bitrix24.com/rest/USER_ID/WEBHOOK_SECRET/crm.lead.add.json
+  endpoint: 'https://kirpa.bitrix24.com/rest/1/YOUR_WEBHOOK_SECRET/crm.lead.add.json', 
 };
 
 const CHAN_SOURCE = { wa:'WhatsApp', ig:'Instagram', web:'Website', pf:'Property Finder' };
@@ -24,7 +22,9 @@ const CHAN_SOURCE = { wa:'WhatsApp', ig:'Instagram', web:'Website', pf:'Property
 /* Normalise the agent's internal signals into one provider-neutral record. */
 function baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing=null){
   return {
-    fullName: lead.who,
+    fullName: lead.who || 'New Lead',
+    phone: lead.phone || null,
+    email: lead.email || null,
     source: CHAN_SOURCE[lead.chan] || 'Other',
     area: s.area || null,
     budgetAED: s.budget || null,
@@ -45,6 +45,46 @@ function baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing=nul
 
 /* Per-provider payload mappers. Add a provider = add one entry here. */
 const ADAPTERS = {
+  bitrix24: {
+    label: 'Bitrix24',
+    map(r){
+      const comments = [
+        `Area: ${r.area || 'N/A'}`,
+        `Budget (AED): ${r.budgetAED || 'N/A'}`,
+        `Intent: ${r.intent || 'N/A'}`,
+        `Bedrooms: ${r.beds ?? 'N/A'}`,
+        `Financing: ${r.financing || 'N/A'}`,
+        `AI Score: ${r.score}`,
+        `Matched Refs: ${r.matchedRefs.join(', ') || 'None'}`,
+        r.routingReason ? `Routing: ${r.routingReason}` : null,
+        r.firstResponseSec != null ? `First response speed: ${r.firstResponseSec}s` : null
+      ].filter(Boolean).join('\n');
+
+      const payload = {
+        fields: {
+          TITLE: `Lead: ${r.fullName} (${r.area || r.source})`,
+          NAME: r.fullName,
+          STATUS_ID: "NEW",
+          OPENED: "Y",
+          COMMENTS: comments,
+          UTM_SOURCE: r.source,
+        },
+        params: { REGISTER_SONET_EVENT: "Y" }
+      };
+
+      if (r.phone) {
+        payload.fields.PHONE = [{ VALUE: r.phone, VALUE_TYPE: "WORK" }];
+      }
+      if (r.email) {
+        payload.fields.EMAIL = [{ VALUE: r.email, VALUE_TYPE: "WORK" }];
+      }
+      if (r.ownerId) {
+        payload.fields.ASSIGNED_BY_ID = r.ownerId;
+      }
+
+      return payload;
+    }
+  },
   leadrat: {
     label: 'LeadRat',
     map(r){ return {
@@ -97,7 +137,7 @@ const ADAPTERS = {
 /* Push a lead to the configured CRM. Returns a normalised result the UI renders. */
 async function pushToCRM(lead, s, scored, matches, gov, firstResponseSec, routing=null){
   const provider = CRM_CONFIG.provider;
-  const adapter = ADAPTERS[provider] || ADAPTERS.leadrat;
+  const adapter = ADAPTERS[provider] || ADAPTERS.bitrix24;
   const record = baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing);
   const payload = adapter.map(record);
 
@@ -106,16 +146,22 @@ async function pushToCRM(lead, s, scored, matches, gov, firstResponseSec, routin
     return { ok: true, provider: adapter.label, id, payload, simulated: true };
   }
 
-  // live: POST to your serverless proxy, which injects the CRM key server-side
   if (!CRM_CONFIG.endpoint)
-    throw new Error("CRM live mode is on but CRM_CONFIG.endpoint is not set — point it at your serverless proxy, or use mode:'mock'.");
+    throw new Error("CRM live mode is on but CRM_CONFIG.endpoint is not set — point it at your Bitrix24 webhook URL or serverless proxy, or use mode:'mock'.");
+
   const res = await fetch(CRM_CONFIG.endpoint, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ provider, payload })
+    method: 'POST', 
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error('CRM proxy returned HTTP ' + res.status);
+
+  if (!res.ok) throw new Error('CRM endpoint returned HTTP ' + res.status);
+  
   const data = await res.json();
-  return { ok: true, provider: adapter.label, id: data.id, url: data.url || null, payload, simulated: false };
+  
+  if (data.error) throw new Error(`Bitrix24 Error [${data.error}]: ${data.error_description}`);
+
+  return { ok: true, provider: adapter.label, id: data.result, payload, simulated: false };
 }
 
 const API = { CRM_CONFIG, ADAPTERS, baseRecord, pushToCRM };
