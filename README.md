@@ -42,7 +42,7 @@ The hero metric on screen is **time to first response** — the number this whol
 |------|------------|
 | `index.html` | The full agent console — UI, orchestration, decision log, with the engine + CRM adapter inlined. Fully self-contained: open it or deploy it as one file. |
 | `agent.js` | The reasoning engine — a pure, DOM-free module (extract → score → match → draft → govern). The same code is inlined into `index.html` for zero-setup deploy, and imported here so `test.js` can exercise it. |
-| `crm.js` | The CRM adapter — LeadRat by default, with Property Finder CRM, PropSpace, HubSpot, and Zoho as drop-in providers. Mock mode for the demo; live mode POSTs through a serverless proxy. |
+| `crm.js` | The CRM adapter — Bitrix24 configured live through a secure server-side relay, with LeadRat, Property Finder CRM, PropSpace, HubSpot, and Zoho retained as drop-in providers. |
 | `test.js` | 62 assertions over the engine: qualification bands, hard-constraint matching, every escalation trigger, routing, CRM mapping, governance, and deployed-demo integrity. |
 | `inline.js` | Regenerates the self-contained browser engine from `agent.js` and `crm.js`, preventing the deployed copy from drifting away from the tested source. |
 
@@ -103,10 +103,11 @@ Twilio WhatsApp Business API or Meta Cloud API. On `decision === 'auto'`, POST t
 
 ## CRM integration
 
-The qualified lead is written to a CRM through one normalised adapter (`crm.js`). **The default provider is LeadRat** — a best guess at Kirpa's stack, based on the profile (young, social-first, WhatsApp/Instagram lead-driven, speed-to-lead focused). It's a guess, so it's built to be cheap if it's wrong:
+The qualified lead is written to a CRM through one normalised adapter (`crm.js`). **Bitrix24 is configured for Kirpa**, with the other providers retained as drop-in alternatives:
 
-- **One-line swap.** `CRM_CONFIG.provider` → `'propertyfinder' | 'propspace' | 'hubspot' | 'zoho'`. Each provider is a single mapping function; adding one is a few lines.
-- **Mock by default.** The demo runs `mode: 'mock'` — it returns a record id instantly, no network, no keys, so the link never breaks. Flip to `mode: 'live'` and point `CRM_CONFIG.endpoint` at a serverless proxy that holds the CRM key **server-side**.
+- **One-line swap.** `CRM_CONFIG.provider` → `'bitrix24' | 'leadrat' | 'propertyfinder' | 'propspace' | 'hubspot' | 'zoho'`. Each provider is a single mapping function.
+- **Live without a public credential.** The public demo posts qualified lead payloads to a server-side relay; the Bitrix24 webhook remains a protected runtime secret and is never shipped to the browser.
+- **Current Bitrix API.** The adapter creates Lead entity type `1` with `crm.item.add`; Kirpa's portal rejects the deprecated `crm.lead.add` method.
 - **Field names are best-effort** and flagged in the code to confirm against each provider's API docs before going live.
 
 So the honest ask for the interview is simply: *"What CRM are you on? I'll point the adapter at it — the mapping is the only thing that changes."*

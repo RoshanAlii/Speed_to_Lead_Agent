@@ -135,7 +135,7 @@ check('2.5M formats clean', A.shortAED(2500000) === 'AED 2.5M');
 check('5M formats clean',   A.shortAED(5000000) === 'AED 5M');
 check('640K formats clean', A.shortAED(640000) === 'AED 640K');
 
-console.log('\nCRM adapter (LeadRat default, drop-in providers)');
+console.log('\nCRM adapter (Bitrix24 configured, drop-in providers)');
 const C = require('./crm.js');
 const sampleLead = { id:1, who:'Rashid', chan:'wa', text:'2 bed dubai marina 2.5M cash' };
 const sc2 = run('2 bed dubai marina 2.5M cash', 'Rashid');
@@ -145,7 +145,12 @@ check('LeadRat mapping nests the requirement',       recLR.Requirement && recLR.
 check('LeadRat mapping carries budget',              recLR.Requirement.Budget === 2500000);
 const recHS = C.ADAPTERS.hubspot.map(C.baseRecord(sampleLead, sc2.s, sc2.scored, sc2.matches, sc2.gov, 3.2));
 check('provider swap → HubSpot shape (properties.firstname)', recHS.properties.firstname === 'Rashid');
-check('default provider is leadrat',                 C.CRM_CONFIG.provider === 'leadrat');
+const recB24 = C.ADAPTERS.bitrix24.map(C.baseRecord(sampleLead, sc2.s, sc2.scored, sc2.matches, sc2.gov, 3.2, routedMarina));
+check('Bitrix24 mapping targets the lead entity', recB24.entityTypeId === 1 && recB24.fields);
+check('Bitrix24 mapping carries the original enquiry', recB24.fields.comments.includes(sampleLead.text));
+check('Bitrix24 mapping carries the AED opportunity', recB24.fields.opportunity === 2500000 && recB24.fields.currencyId === 'AED');
+check('Bitrix24 mapping satisfies the required visibility field', recB24.fields.opened === true);
+check('configured provider is Bitrix24',              C.CRM_CONFIG.provider === 'bitrix24');
 check('unknown provider falls back, never crashes',  (C.ADAPTERS['nope'] || C.ADAPTERS.leadrat).label === 'LeadRat');
 const routedRec = C.baseRecord(sampleLead, sc2.s, sc2.scored, sc2.matches, sc2.gov, 3.2, routedMarina);
 check('CRM record carries the routed broker id', routedRec.ownerId === routedMarina.broker.id);
@@ -160,14 +165,16 @@ check('GitHub source link is real', /href="https:\/\/github\.com\/roshanalii\/Sp
 
 // async: mock push returns an id without any network; live push without endpoint fails clearly
 (async () => {
+  const originalMode = C.CRM_CONFIG.mode;
+  C.CRM_CONFIG.mode = 'mock';
   const mock = await C.pushToCRM(sampleLead, sc2.s, sc2.scored, sc2.matches, sc2.gov, 3.2);
-  check('mock push returns a record id, no network', mock.ok && /^[A-Z]{2}-\d{6}$/.test(mock.id) && mock.simulated === true);
-  const savedMode = C.CRM_CONFIG.mode, savedEp = C.CRM_CONFIG.endpoint;
+  check('mock push returns a record id, no network', mock.ok && /^[A-Z0-9]{2}-\d{6}$/.test(mock.id) && mock.simulated === true);
+  const savedEp = C.CRM_CONFIG.endpoint;
   C.CRM_CONFIG.mode = 'live'; C.CRM_CONFIG.endpoint = '';
   let clean = false;
   try { await C.pushToCRM(sampleLead, sc2.s, sc2.scored, sc2.matches, sc2.gov, 3.2); }
   catch (e) { clean = /endpoint/i.test(e.message); }
-  C.CRM_CONFIG.mode = savedMode; C.CRM_CONFIG.endpoint = savedEp;
+  C.CRM_CONFIG.mode = originalMode; C.CRM_CONFIG.endpoint = savedEp;
   check('live push without an endpoint fails loudly', clean);
 
   await llmCheck();

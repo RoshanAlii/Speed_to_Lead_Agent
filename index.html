@@ -870,7 +870,7 @@ else Object.assign(root, API);
    KIRPA · SPEED-TO-LEAD AGENT — CRM adapter
    ----------------------------------------------------------------------------
    The agent's qualified lead is pushed to a CRM through ONE normalised
-   interface. LeadRat is the default (best guess for Kirpa's stack), but the
+   interface. Bitrix24 is the configured CRM, while the other adapters remain
    provider is a one-line swap — a wrong guess costs a mapping function, never a
    rewrite. Loaded by the browser (window) and by test.js (module.exports).
 
@@ -882,9 +882,10 @@ else Object.assign(root, API);
 'use strict';
 
 const CRM_CONFIG = {
-  provider: 'leadrat',  // best guess. one-line swap: 'propertyfinder' | 'propspace' | 'hubspot' | 'zoho'
-  mode: 'mock',         // 'mock' = demo (instant, no network) | 'live' = POST to your serverless proxy
-  endpoint: '',         // e.g. '/api/crm' — the proxy holds the CRM API key SERVER-SIDE, never in the browser
+  provider: 'bitrix24', // one-line swap: 'leadrat' | 'propertyfinder' | 'propspace' | 'hubspot' | 'zoho'
+  mode: 'live',         // qualified leads are written to Bitrix24 through the secure relay
+  endpoint: 'https://kirpa-bitrix-lead-relay.ahamedroshanali.chatgpt.site/api/lead',
+  transport: 'direct',  // the relay accepts the validated Bitrix24 payload as-is
 };
 
 const CHAN_SOURCE = { wa:'WhatsApp', ig:'Instagram', web:'Website', pf:'Property Finder' };
@@ -892,7 +893,9 @@ const CHAN_SOURCE = { wa:'WhatsApp', ig:'Instagram', web:'Website', pf:'Property
 /* Normalise the agent's internal signals into one provider-neutral record. */
 function baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing=null){
   return {
+    externalId: lead.id,
     fullName: lead.who,
+    enquiry: lead.text || '',
     source: CHAN_SOURCE[lead.chan] || 'Other',
     area: s.area || null,
     budgetAED: s.budget || null,
@@ -913,6 +916,47 @@ function baseRecord(lead, s, scored, matches, gov, firstResponseSec, routing=nul
 
 /* Per-provider payload mappers. Add a provider = add one entry here. */
 const ADAPTERS = {
+  bitrix24: {
+    label: 'Bitrix24',
+    map(r){
+      const parts = String(r.fullName || 'Unknown').trim().split(/\s+/);
+      const name = parts.shift() || 'Unknown';
+      const lastName = parts.join(' ');
+      const details = [
+        `Original enquiry: ${r.enquiry || '—'}`,
+        `Source: ${r.source}`,
+        `Qualification: ${r.stage} (${r.score}/100)`,
+        `Area: ${r.area || '—'}`,
+        `Intent: ${r.intent || '—'}`,
+        `Bedrooms: ${r.beds == null ? '—' : r.beds}`,
+        `Financing: ${r.financing || '—'}`,
+        `Matched units: ${r.matchedRefs.join(', ') || '—'}`,
+        `Routed to: ${r.owner}`,
+        `Routing reason: ${r.routingReason || '—'}`,
+        `Response SLA: ${r.responseSlaMinutes == null ? '—' : `${r.responseSlaMinutes} minutes`}`,
+        `First response: ${r.firstResponseSec == null ? 'held for approval' : `${r.firstResponseSec}s`}`,
+      ];
+      const fields = {
+        title: `${r.fullName || 'Unknown'} · ${r.intent || 'Property enquiry'}`,
+        name,
+        lastName,
+        sourceId: r.source === 'Website' ? 'WEB' : 'OTHER',
+        sourceDescription: r.source,
+        stageId: 'NEW',
+        statusDescription: `${r.stage} · AI score ${r.score}/100`,
+        opened: true,
+        comments: details.join('\n'),
+        originatorId: 'speed-to-lead-agent',
+        originId: String(r.externalId),
+      };
+      if (r.budgetAED != null){
+        fields.opportunity = r.budgetAED;
+        fields.currencyId = 'AED';
+        fields.isManualOpportunity = true;
+      }
+      return { entityTypeId: 1, fields };
+    }
+  },
   leadrat: {
     label: 'LeadRat',
     map(r){ return {
@@ -974,16 +1018,18 @@ async function pushToCRM(lead, s, scored, matches, gov, firstResponseSec, routin
     return { ok: true, provider: adapter.label, id, payload, simulated: true };
   }
 
-  // live: POST to your serverless proxy, which injects the CRM key server-side
+  // live: POST to the serverless relay, which injects the CRM key server-side
   if (!CRM_CONFIG.endpoint)
     throw new Error("CRM live mode is on but CRM_CONFIG.endpoint is not set — point it at your serverless proxy, or use mode:'mock'.");
   const res = await fetch(CRM_CONFIG.endpoint, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ provider, payload })
+    body: JSON.stringify(CRM_CONFIG.transport === 'direct' ? payload : { provider, payload })
   });
   if (!res.ok) throw new Error('CRM proxy returned HTTP ' + res.status);
   const data = await res.json();
-  return { ok: true, provider: adapter.label, id: data.id, url: data.url || null, payload, simulated: false };
+  if (data.error) throw new Error(data.error_description || data.error);
+  const id = data.id ?? data.result?.item?.id ?? data.result;
+  return { ok: true, provider: adapter.label, id, url: data.url || null, payload, simulated: false };
 }
 
 const API = { CRM_CONFIG, ADAPTERS, baseRecord, pushToCRM };
